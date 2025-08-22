@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>💰 Family Budget Tracker (Single File)</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#111827; --muted:#94a3b8; --accent:#22c55e; --danger:#ef4444; --brand:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#0b1220,#0f172a);}
+  header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.75);backdrop-filter:blur(6px);border-bottom:1px solid #1f2937}
+  .wrap{max-width:960px;margin:0 auto;padding:16px}
+  .title{display:flex;gap:10px;align-items:center;color:#e5e7eb}
+  .badge{font-size:12px;color:#0f172a;background:var(--brand);padding:2px 8px;border-radius:999px}
+  .tabs{margin-top:12px;display:flex;gap:8px}
+  .tab-btn{flex:1;padding:10px 12px;border:1px solid #1f2937;background:#0b1220;color:#e5e7eb;border-radius:10px;cursor:pointer}
+  .tab-btn.active{background:#111827;border-color:#334155}
+  main{padding:16px}
+  .card{background:var(--card);border:1px solid #1f2937;border-radius:16px;padding:16px;color:#e5e7eb;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .grid{display:grid;gap:12px}
+  @media(min-width:720px){.grid-2{grid-template-columns:1fr 1fr}}
+  label{font-size:12px;color:var(--muted)}
+  input,select,textarea{width:100%;padding:10px 12px;background:#0b1220;border:1px solid #273244;color:#e5e7eb;border-radius:10px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:#334155}
+  .row{display:grid;gap:12px}
+  @media(min-width:560px){.row{grid-template-columns:1fr 1fr}}
+  .btn{display:inline-flex;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid #273244;background:#0b1220;color:#e5e7eb;cursor:pointer}
+  .btn.primary{background:#064e3b;border-color:#0b8a62}
+  .btn.brand{background:#0b4a6f;border-color:#1f7ca8}
+  .btn.danger{background:#3b1111;border-color:#7f1d1d}
+  .btn:active{transform:translateY(1px)}
+  .flex{display:flex;gap:10px;flex-wrap:wrap}
+  .right{margin-left:auto}
+  .stat{background:#0b1220;border:1px solid #273244;border-radius:14px;padding:12px}
+  .stat h3{margin:0 0 6px 0;font-size:14px;color:var(--muted)}
+  .stat p{margin:0;font-size:20px}
+  table{width:100%;border-collapse:collapse;margin-top:12px;border:1px solid #273244}
+  th,td{border-bottom:1px solid #1f2937;padding:10px 8px;font-size:14px}
+  th{color:#9ca3af;text-align:left;background:#0b1220}
+  tr:hover{background:#0b1220}
+  .pill{padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid #334155}
+  .pill.income{background:#052e24;color:#86efac;border-color:#0b8a62}
+  .pill.expense{background:#3b1111;color:#fecaca;border-color:#7f1d1d}
+  .muted{color:var(--muted)}
+  .foot{margin-top:16px;color:#9ca3af;font-size:12px;text-align:center}
+  .switch{display:flex;gap:8px;background:#0b1220;border:1px solid #273244;border-radius:999px;padding:6px}
+  .switch button{flex:1;background:transparent;border:0;color:#cbd5e1;padding:6px 10px;border-radius:999px;cursor:pointer}
+  .switch button.active{background:#111827}
+  canvas{width:100%;max-width:100%;border:1px solid #273244;background:#0b1220;border-radius:12px}
+  .hint{font-size:12px;color:#94a3b8;margin-top:-6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title">
+      <h2 style="margin:0">💰 Family Budget Tracker</h2>
+      <span class="badge">Offline • LocalStorage</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="add">➕ Add Entry</button>
+      <button class="tab-btn" data-tab="report">📊 Report</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Add Entry TAB -->
+  <section class="card" id="tab-add">
+    <h3 style="margin-top:0">Add Income/Expense</h3>
+    <div class="grid grid-2">
+      <div class="grid">
+        <label>Type</label>
+        <select id="type">
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+      <div class="grid">
+        <label>Amount (₹)</label>
+        <input id="amount" type="number" step="0.01" placeholder="e.g. 1500" />
+      </div>
+      <div class="grid">
+        <label>Category</label>
+        <input id="category" list="catList" placeholder="e.g. Salary / Food / Rent" />
+        <datalist id="catList">
+          <option>Salary</option><option>Bonus</option><option>Rent</option>
+          <option>Food</option><option>Travel</option><option>Bills</option>
+          <option>Education</option><option>Medical</option><option>Other</option>
+        </datalist>
+      </div>
+      <div class="grid">
+        <label>Date</label>
+        <input id="date" type="date" />
+      </div>
+      <div class="grid" style="grid-column:1/-1">
+        <label>Note (optional)</label>
+        <input id="note" placeholder="Short note..." />
+      </div>
+    </div>
+    <div class="flex" style="margin-top:12px">
+      <button class="btn primary" id="saveBtn">Save Entry</button>
+      <button class="btn brand" id="resetForm">Reset</button>
+      <span class="right muted hint">Tips: Date auto set ho jayegi. Sab data device pe save hota hai.</span>
+    </div>
+
+    <div class="flex" style="margin-top:18px">
+      <div class="stat"><h3>Total Income</h3><p id="statIncome">₹0</p></div>
+      <div class="stat"><h3>Total Expense</h3><p id="statExpense">₹0</p></div>
+      <div class="stat"><h3>Savings</h3><p id="statSaving">₹0</p></div>
+      <span class="right"></span>
+      <button class="btn danger right" id="clearAll">Clear All Data</button>
+    </div>
+
+    <h3 style="margin:18px 0 8px">Recent Entries</h3>
+    <div class="row">
+      <div>
+        <label class="muted">Filter: Type</label>
+        <select id="filterType">
+          <option value="all">All</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+      <div>
+        <label class="muted">Filter: Category</label>
+        <input id="filterCat" placeholder="e.g. Food"/>
+      </div>
+    </div>
+
+    <table id="table">
+      <thead>
+        <tr>
+          <th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- Report TAB -->
+  <section class="card" id="tab-report" style="display:none">
+    <h3 style="margin-top:0">Report & Graphs</h3>
+    <div class="flex" style="align-items:center;margin-bottom:10px">
+      <div class="switch" role="tablist" aria-label="Graph toggle">
+        <button id="modeTotals" class="active">Totals</button>
+        <button id="modeCategory">By Category</button>
+      </div>
+      <span class="right muted">Toggle karke graph badlo.</span>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="stat"><h3>Total Income</h3><p id="rIncome">₹0</p></div>
+      <div class="stat"><h3>Total Expense</h3><p id="rExpense">₹0</p></div>
+      <div class="stat"><h3>Savings</h3><p id="rSaving">₹0</p></div>
+      <div class="stat"><h3>Entries</h3><p id="rCount">0</p></div>
+    </div>
+
+    <div style="margin-top:14px">
+      <canvas id="chart" width="860" height="360"></canvas>
+    </div>
+
+    <div class="flex" style="margin-top:14px">
+      <button class="btn brand" id="exportBtn">Export JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+      <button class="btn" id="importBtn">Import JSON</button>
+      <span class="right muted hint">Export/Import se backup le sakte ho.</span>
+    </div>
+
+    <p class="foot">Data is stored locally on this device (LocalStorage).</p>
+  </section>
+</main>
+
+<script>
+/* ========= Storage Helpers ========= */
+const KEY = "budgetData_v1";
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+function getData(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch{ return []; }
+}
+function setData(arr){ localStorage.setItem(KEY, JSON.stringify(arr)); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+/* ========= Tabs ========= */
+const tabs = $$(".tab-btn");
+tabs.forEach(btn=>{
+  btn.onclick = ()=>{
+    tabs.forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    $("#tab-add").style.display = (tab==="add")?"block":"none";
+    $("#tab-report").style.display = (tab==="report")?"block":"none";
+    if(tab==="report"){ refreshReport(); drawGraph(); }
+  };
+});
+
+/* ========= Defaults ========= */
+const today = new Date().toISOString().slice(0,10);
+$("#date").value = today;
+
+/* ========= Save Entry ========= */
+$("#saveBtn").onclick = ()=>{
+  const type = $("#type").value;
+  const amount = parseFloat($("#amount").value);
+  const category = ($("#category").value || "Other").trim();
+  const date = $("#date").value || today;
+  const note = $("#note").value.trim();
+
+  if(!(amount>0)){ alert("Valid amount daalo."); return; }
+
+  const entry = { id: uid(), type, amount, category, date, note };
+  const arr = getData(); arr.push(entry); setData(arr);
+
+  $("#amount").value = ""; $("#note").value="";
+  toast("Entry saved!");
+  renderTable(); refreshStats(); // live update
+};
+
+$("#resetForm").onclick = ()=>{
+  $("#amount").value=""; $("#category").value=""; $("#note").value="";
+  $("#type").value="expense"; $("#date").value=today;
+};
+
+/* ========= Clear All ========= */
+$("#clearAll").onclick = ()=>{
+  if(confirm("Saare entries delete karne hain?")){ setData([]); renderTable(); refreshStats(); }
+};
+
+/* ========= Filters ========= */
+$("#filterType").onchange = renderTable;
+$("#filterCat").oninput = renderTable;
+
+/* ========= Table Render ========= */
+function renderTable(){
+  const tbody = $("#table tbody");
+  const fType = $("#filterType").value;
+  const fCat = ($("#filterCat").value||"").toLowerCase();
+  const arr = getData().slice().sort((a,b)=> b.date.localeCompare(a.date));
+  tbody.innerHTML = "";
+  let filtered = 0;
+  for(const e of arr){
+    if(fType!=="all" && e.type!==fType) continue;
+    if(fCat && !e.category.toLowerCase().includes(fCat)) continue;
+    filtered++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${e.date}</td>
+      <td><span class="pill ${e.type}">${e.type}</span></td>
+      <td>${escapeHtml(e.category)}</td>
+      <td>₹${fmt(e.amount)}</td>
+      <td class="muted">${escapeHtml(e.note||"")}</td>
+      <td><button class="btn danger" data-id="${e.id}">Delete</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+  // delete handlers
+  tbody.querySelectorAll("button[data-id]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.getAttribute("data-id");
+      const arr = getData().filter(x=>x.id!==id);
+      setData(arr); renderTable(); refreshStats();
+    };
+  });
+}
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString("en-IN"); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m])); }
+
+/* ========= Stats ========= */
+function calcTotals(){
+  const arr = getData();
+  let income=0, expense=0;
+  for(const e of arr){ e.type==="income"? income+=e.amount : expense+=e.amount; }
+  return { income, expense, saving: income-expense, count: arr.length };
+}
+function refreshStats(){
+  const t = calcTotals();
+  $("#statIncome").textContent = "₹"+fmt(t.income);
+  $("#statExpense").textContent = "₹"+fmt(t.expense);
+  $("#statSaving").textContent = "₹"+fmt(t.saving);
+}
+function refreshReport(){
+  const t = calcTotals();
+  $("#rIncome").textContent = "₹"+fmt(t.income);
+  $("#rExpense").textContent = "₹"+fmt(t.expense);
+  $("#rSaving").textContent = "₹"+fmt(t.saving);
+  $("#rCount").textContent = t.count;
+}
+
+/* ========= Graph (Vanilla Canvas) ========= */
+const chart = $("#chart");
+const ctx = chart.getContext("2d");
+let graphMode = "totals";
+$("#modeTotals").onclick = ()=>{ graphMode="totals"; $("#modeTotals").classList.add("active"); $("#modeCategory").classList.remove("active"); drawGraph(); };
+$("#modeCategory").onclick = ()=>{ graphMode="category"; $("#modeCategory").classList.add("active"); $("#modeTotals").classList.remove("active"); drawGraph(); };
+
+function drawGraph(){
+  const W = chart.width, H = chart.height;
+  ctx.clearRect(0,0,W,H);
+  // bg grid
+  ctx.fillStyle = "#0b1220"; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 1;
+  for(let y=40;y<H-30;y+=40){ ctx.beginPath(); ctx.moveTo(50,y); ctx.lineTo(W-20,y); ctx.stroke(); }
+
+  if(graphMode==="totals"){
+    const {income,expense,saving} = calcTotals();
+    const items = [
+      {label:"Income", val: income, color:"#16a34a"},
+      {label:"Expense",val: expense,color:"#ef4444"},
+      {label:"Saving", val: saving, color:"#22c55e"}
+    ];
+    const maxV = Math.max(1, ...items.map(i=>i.val));
+    const barW = 80, gap = 60;
+    const left = (W - (items.length*barW + (items.length-1)*gap))/2;
+    ctx.fillStyle="#cbd5e1"; ctx.font="14px system-ui"; ctx.fillText("Totals (₹)", 50, 24);
+
+    items.forEach((it,idx)=>{
+      const x = left + idx*(barW+gap);
+      const h = Math.max(0, (H-90) * (it.val/maxV));
+      const y = H-40 - h;
+      // axis label
+      ctx.fillStyle="#94a3b8"; ctx.fillText(it.label, x, H-16);
+      // bar
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, barW, h);
+      // value
+      ctx.fillStyle="#e5e7eb"; ctx.textAlign="center";
+      ctx.fillText("₹"+fmt(it.val), x+barW/2, y-8);
+      ctx.textAlign="left";
+    });
+  } else {
+    // Category-wise pie (expenses only)
+    const arr = getData().filter(e=>e.type==="expense");
+    const totals = {};
+    for(const e of arr){ totals[e.category] = (totals[e.category]||0)+e.amount; }
+    const labels = Object.keys(totals);
+    const values = Object.values(totals);
+    const sum = values.reduce((a,b)=>a+b,0);
+    ctx.fillStyle="#cbd5e1"; ctx.font="14px system-ui"; ctx.fillText("Expenses by Category", 50, 24);
+
+    if(sum<=0){ ctx.fillStyle="#94a3b8"; ctx.fillText("No expense data", 50, 50); return; }
+
+    const cx = W*0.35, cy = H*0.55, r = Math.min(W,H)*0.28;
+    let start= -Math.PI/2;
+    const palette = ["#f59e0b","#ef4444","#22c55e","#38bdf8","#a78bfa","#f472b6","#10b981","#eab308","#fb7185","#60a5fa"];
+
+    labels.forEach((lab,i)=>{
+      const val = totals[lab];
+      const ang = (val/sum)*Math.PI*2;
+      const end = start + ang;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,end); ctx.closePath();
+      ctx.fillStyle = palette[i%palette.length]; ctx.fill();
+      start = end;
+    });
+
+    // legend
+    ctx.font="13px system-ui"; ctx.textBaseline="middle";
+    let lx = W*0.65, ly = cy - Math.min(labels.length,8)*14;
+    labels.forEach((lab,i)=>{
+      ctx.fillStyle = palette[i%palette.length];
+      ctx.fillRect(lx, ly-6, 12, 12);
+      ctx.fillStyle = "#e5e7eb";
+      const pct = ((totals[lab]/sum)*100).toFixed(1);
+      ctx.fillText(`${lab}: ₹${fmt(totals[lab])} (${pct}%)`, lx+20, ly);
+      ly += 22;
+    });
+  }
+}
+
+/* ========= Export / Import ========= */
+$("#exportBtn").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(getData(),null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "budget-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("#importBtn").onclick = ()=> $("#importFile").click();
+$("#importFile").onchange = async (e)=>{
+  const file = e.target.files?.[0];
+  if(!file) return;
+  const text = await file.text();
+  try{
+    const arr = JSON.parse(text);
+    if(!Array.isArray(arr)) throw 0;
+    // quick validation
+    const cleaned = arr.filter(x=>x && typeof x==="object" && ["income","expense"].includes(x.type) && x.amount>0);
+    setData(cleaned);
+    toast("Import successful");
+    renderTable(); refreshStats(); refreshReport(); drawGraph();
+  }catch{ alert("Invalid JSON file."); }
+};
+
+/* ========= Mini Toast ========= */
+function toast(msg){
+  const t = document.createElement("div");
+  t.textContent = msg;
+  t.style.cssText="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#e5e7eb;border:1px solid #334155;padding:10px 14px;border-radius:10px;z-index:99";
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+/* ========= Init ========= */
+renderTable(); refreshStats();
+
+/* ========= Accessibility niceties ========= */
+document.addEventListener("keydown", (e)=>{
+  if(e.key==="Enter" && document.activeElement.id==="note"){ $("#saveBtn").click(); }
+});
+</script>
+</body>
+</html>
